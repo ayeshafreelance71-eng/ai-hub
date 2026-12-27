@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<title>My AI Hub</title>
+<script src="https://js.puter.com/v2/"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<style>
+:root{--bg:#f6f5f1;--panel:#ffffff;--ink:#1b1c1f;--mute:#6b6f76;--line:#e4e2dc;--acc:#c4552d;--accink:#fff;--user:#ece9e1;--code:#efede7}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--panel:#171a20;--ink:#e8e9ec;--mute:#9aa0aa;--line:#272b33;--acc:#e0733f;--accink:#111;--user:#20242c;--code:#0c0e12}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+button,select,input,textarea{font:inherit;color:inherit}
+header{display:flex;gap:8px;align-items:center;padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
+.ib{border:1px solid var(--line);background:transparent;border-radius:10px;min-width:42px;height:42px;font-size:18px}
+#modelBtn{flex:1;min-width:0;text-align:left;border:1px solid var(--line);background:transparent;border-radius:10px;height:42px;padding:0 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#msgs{flex:1;overflow-y:auto;padding:14px 12px 24px;-webkit-overflow-scrolling:touch}
+.m{max-width:760px;margin:0 auto 14px}
+.m .who{font-size:12px;color:var(--mute);margin-bottom:3px}
+.m.u .b{background:var(--user);border-radius:14px;padding:10px 13px;white-space:pre-wrap;word-wrap:break-word}
+.m.a .b{padding:2px 2px;word-wrap:break-word;overflow-wrap:anywhere}
+.b pre{background:var(--code);border-radius:10px;padding:10px;overflow-x:auto;font-size:13px}
+.b code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
+.b :not(pre)>code{background:var(--code);padding:1px 5px;border-radius:5px}
+.b table{border-collapse:collapse;display:block;overflow-x:auto}
+.b th,.b td{border:1px solid var(--line);padding:5px 8px}
+.b img{max-width:100%}
+.err{color:#d23b3b;white-space:pre-wrap;font-size:14px}
+.tools{margin-top:4px;display:flex;gap:8px}
+.tools button{background:none;border:0;color:var(--mute);font-size:13px;padding:4px 0}
+.empty{max-width:560px;margin:8vh auto 0;text-align:center;color:var(--mute);padding:0 14px}
+.empty h2{color:var(--ink);margin:0 0 6px}
+footer{padding:8px 10px;background:var(--panel);border-top:1px solid var(--line)}
+#chip{display:none;font-size:13px;color:var(--mute);margin:0 4px 6px}
+.row{display:flex;gap:8px;align-items:flex-end;max-width:760px;margin:0 auto}
+textarea{flex:1;resize:none;max-height:36vh;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px}
+.send{background:var(--acc);color:var(--accink);border:0;border-radius:12px;height:44px;padding:0 16px;font-weight:600}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:20}
+.sheet.on{display:block}
+.card{position:absolute;left:0;right:0;bottom:0;top:6vh;background:var(--panel);border-radius:18px 18px 0 0;padding:14px;overflow-y:auto;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+.card.side{top:0;right:18%;border-radius:0 18px 18px 0;padding-top:calc(14px + env(safe-area-inset-top))}
+.card h3{margin:14px 0 6px;font-size:15px}
+.card label{display:block;font-size:13px;color:var(--mute);margin:8px 0 3px}
+.card input,.card select{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px;height:44px}
+.card textarea{width:100%;min-height:80px}
+.btn{border:1px solid var(--line);background:transparent;border-radius:10px;padding:9px 12px;margin:6px 6px 0 0}
+.btn.p{background:var(--acc);color:var(--accink);border:0}
+.btn.d{color:#d23b3b}
+.item{display:flex;gap:8px;align-items:center;padding:11px 8px;border-bottom:1px solid var(--line)}
+.item .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item.on{background:var(--user);border-radius:8px}
+.opt{padding:11px 8px;border-bottom:1px solid var(--line);word-break:break-all}
+.opt small{color:var(--mute);display:block}
+.hint{font-size:13px;color:var(--mute)}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-left:6px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header>
+  <button class="ib" id="hBtn" aria-label="Chats">&#9776;</button>
+  <button id="modelBtn">Choose model</button>
+  <button class="ib" id="newBtn" aria-label="New chat">&#43;</button>
+  <button class="ib" id="setBtn" aria-label="Settings">&#9881;</button>
+</header>
+
+<div id="msgs"></div>
+
+<footer>
+  <div id="chip"></div>
+  <div id="tok" class="hint" style="margin:0 4px 4px;font-size:12px"></div>
+  <div class="row">
+    <button class="ib" id="attBtn" aria-label="Attach text file">&#128206;</button>
+    <input type="file" id="file" hidden accept=".txt,.md,.csv,.json,.html,.css,.js,.py,.xml,.log,.tsv,.yaml,.yml,text/*">
+    <textarea id="in" rows="1" placeholder="Message..."></textarea>
+    <button class="send" id="sendBtn">Send</button>
+  </div>
+</footer>
+
+<div class="sheet" id="shHist"><div class="card side"><div style="display:flex;justify-content:space-between;align-items:center"><b>Chats</b><button class="btn" data-close>Close</button></div><div id="histList"></div></div></div>
+
+<div class="sheet" id="shModel"><div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center"><b>Choose a model</b><button class="btn" data-close>Close</button></div>
+  <input id="mFilter" placeholder="Type to search, e.g. claude, gpt, gemini" style="margin-top:8px">
+  <div class="hint" id="mHint" style="margin:6px 0"></div>
+  <div id="mList"></div>
+</div></div>
+
+<div class="sheet" id="shSet"><div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center"><b>Settings</b><button class="btn" data-close>Close</button></div>
+
+  <h3>1. Puter (Claude, GPT, Gemini, Grok and more)</h3>
+  <div class="hint" id="pStatus">Checking...</div>
+  <button class="btn p" id="pSign">Sign in to Puter</button>
+  <button class="btn" id="pRefresh">Reload Puter model list</button>
+  <button class="btn" id="pSync">Sync chats from Puter</button>
+
+  <h3>2. Extra free providers (your own keys)</h3>
+  <div class="hint">Use these when Puter's free allowance is used up. Keys stay only in this browser.</div>
+  <label>Provider</label>
+  <select id="prPreset">
+    <option value="openrouter|OpenRouter|https://openrouter.ai/api/v1">OpenRouter (free :free models)</option>
+    <option value="groq|Groq|https://api.groq.com/openai/v1">Groq</option>
+    <option value="gemini|Google Gemini|https://generativelanguage.googleapis.com/v1beta/openai">Google Gemini (AI Studio key)</option>
+    <option value="github|GitHub Models|https://models.github.ai/inference">GitHub Models (may be blocked by browser)</option>
+    <option value="nvidia|NVIDIA|https://integrate.api.nvidia.com/v1">NVIDIA (may be blocked by browser)</option>
+    <option value="custom|Custom|">Custom (any OpenAI-compatible)</option>
+  </select>
+  <label>Base URL (only change for Custom)</label>
+  <input id="prBase" placeholder="https://.../v1" autocapitalize="off" autocomplete="off">
+  <label>API key</label>
+  <input id="prKey" type="password" placeholder="paste key" autocapitalize="off" autocomplete="off">
+  <button class="btn p" id="prAdd">Save provider</button>
+  <div id="prList"></div>
+
+  <h3>3. Memory and saving your allowance</h3>
+  <div class="hint">Every AI re-reads the whole chat on each message. That is how it "remembers", and it is also what uses your quota. These controls cut that cost.</div>
+  <label>How much history to send</label>
+  <select id="ctxMode">
+    <option value="smart">Smart: summary of old part + recent messages (recommended)</option>
+    <option value="last">Only the last few messages</option>
+    <option value="full">Full chat every time (most accurate, most expensive)</option>
+  </select>
+  <label>Recent messages to keep word-for-word</label>
+  <select id="ctxN"><option>4</option><option>6</option><option>8</option><option>12</option><option>20</option></select>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="memOn" style="width:auto;height:auto"> Use memory in every chat</label>
+  <div class="hint">Save a fact by typing it in a chat as: <b>remember: I am a student, keep answers simple</b>. No AI call is used for that.</div>
+  <div style="display:flex;gap:6px;margin-top:8px"><input id="memNew" placeholder="Add a memory here"><button class="btn" id="memAdd" style="margin:0">Add</button></div>
+  <div id="memList"></div>
+
+  <h3>4. Behaviour</h3>
+  <label>System prompt (optional, applies to every chat)</label>
+  <textarea id="sys" placeholder="e.g. Be direct and practical. Use step-by-step answers."></textarea>
+
+  <h3>5. Your data</h3>
+  <button class="btn" id="exp">Export all chats (JSON)</button>
+  <button class="btn d" id="wipe">Delete chats on this device</button>
+  <div class="hint" id="ver" style="margin-top:14px"></div>
+</div></div>
+
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s);
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const FALLBACK=['claude-sonnet-5-5','claude-opus-4-7','claude-sonnet-4-6','gpt-5.5','gpt-5.4-nano','gemini-3.5-flash-lite','grok-4.7','qwen/qwen3.8-max','mistralai/mistral-large-4','meta-llama/llama-4-maverick','perplexity/sonar'];
+let providers=LS.get('hub.providers',[]);
+let chats=LS.get('hub.chats',{});
+let puterModels=LS.get('hub.puterModels',FALLBACK);
+let selModel=LS.get('hub.model','puter|claude-sonnet-5-5');
+let curId=LS.get('hub.cur',null);
+let sysPrompt=LS.get('hub.sys','');
+let memories=LS.get('hub.mem',[]);
+let memOn=LS.get('hub.memOn',true);
+let ctxMode=LS.get('hub.ctx','smart');
+let ctxN=LS.get('hub.ctxn',6);
+let busy=false,stopFlag=false,abortCtl=null,attach=null;
+const hasPuter=()=>typeof puter!=='undefined';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function errText(e){
+  if(!e)return 'Unknown error';
+  if(typeof e==='string')return e;
+  if(e.error){return errText(e.error)}
+  if(e.message)return e.message;
+  try{return JSON.stringify(e).slice(0,400)}catch(_){return String(e)}
+}
+
+/* ---------- storage ---------- */
+function saveLocal(){LS.set('hub.chats',chats);LS.set('hub.cur',curId)}
+async function saveCloud(c){
+  try{if(hasPuter()&&puter.auth.isSignedIn()){await puter.kv.set('hub.chat.'+c.id,JSON.stringify(c))}}catch(e){}
+}
+async function delCloud(id){try{if(hasPuter()&&puter.auth.isSignedIn()){await puter.kv.del('hub.chat.'+id)}}catch(e){}}
+async function syncFromCloud(){
+  if(!hasPuter()||!puter.auth.isSignedIn())return 0;
+  let n=0;
+  try{
+    const items=await puter.kv.list('hub.chat.*',true);
+    for(const it of (items||[])){
+      try{
+        const c=JSON.parse(it.value);
+        if(c&&c.id&&(!chats[c.id]||(chats[c.id].updated||0)<(c.updated||0))){chats[c.id]=c;n++}
+      }catch(_){}
+    }
+    saveLocal();
+    if(!memories.length){const mv=await puter.kv.get('hub.mem');if(mv){try{memories=JSON.parse(mv);LS.set('hub.mem',memories)}catch(_){}}}
+  }catch(e){}
+  return n;
+}
+function newChat(){
+  const id=uid();
+  chats[id]={id,title:'New chat',messages:[],updated:Date.now()};
+  curId=id;saveLocal();renderAll();
+}
+function cur(){
+  if(!curId||!chats[curId]){newChatSilent()}
+  return chats[curId];
+}
+function newChatSilent(){const id=uid();chats[id]={id,title:'New chat',messages:[],updated:Date.now()};curId=id}
+
+/* ---------- model helpers ---------- */
+function parseSel(s){const i=s.indexOf('|');return [s.slice(0,i),s.slice(i+1)]}
+function labelFor(s){
+  const [k,id]=parseSel(s);
+  if(k==='puter')return id+'  ·  Puter';
+  const p=providers.find(x=>'p:'+x.id===k);
+  return id+'  ·  '+(p?p.name:'?');
+}
+function updateModelBtn(){$('#modelBtn').textContent=labelFor(selModel)}
+function rank(id){
+  const l=id.toLowerCase();
+  const order=['claude','gpt-5','gemini','grok','gpt','o3','deepseek','qwen','kimi','glm','mistral','llama'];
+  for(let i=0;i<order.length;i++){if(l.includes(order[i]))return i}
+  return 99;
+}
+function buildModelList(){
+  const q=$('#mFilter').value.trim().toLowerCase();
+  let html='';
+  const pm=[...new Set(puterModels)].sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b));
+  const rows=[];
+  pm.forEach(id=>rows.push(['puter|'+id,id,'Puter']));
+  providers.forEach(p=>(p.models||[]).forEach(id=>rows.push(['p:'+p.id+'|'+id,id,p.name])));
+  const f=rows.filter(r=>!q||(r[1]+' '+r[2]).toLowerCase().includes(q)).slice(0,250);
+  f.forEach(r=>{html+='<div class="opt" data-v="'+esc(r[0])+'"><b>'+esc(r[1])+'</b><small>'+esc(r[2])+(r[0]===selModel?'  ·  selected':'')+'</small></div>'});
+  $('#mList').innerHTML=html||'<div class="hint">No match. Add a provider in Settings, or clear the search.</div>';
+  $('#mHint').textContent=rows.length+' models available'+(f.length<rows.length?' (showing '+f.length+')':'');
+}
+async function loadPuterModels(){
+  if(!hasPuter())return false;
+  try{
+    const r=await puter.ai.listModels();
+    const ids=(r||[]).map(m=>typeof m==='string'?m:(m.id||m.name)).filter(Boolean);
+    if(ids.length){puterModels=ids;LS.set('hub.puterModels',ids);return true}
+  }catch(e){}
+  return false;
+}
+
+/* ---------- rendering ---------- */
+function md(t){
+  try{
+    if(window.marked&&window.DOMPurify){return DOMPurify.sanitize(marked.parse(t,{breaks:true}))}
+  }catch(e){}
+  return '<div style="white-space:pre-wrap">'+esc(t)+'</div>';
+}
+function renderMsgs(){
+  const c=cur();const box=$('#msgs');
+  if(!c.messages.length){
+    box.innerHTML='<div class="empty"><h2>My AI Hub</h2><div>Pick a model at the top, then type below. Your chats are saved and you can switch models any time, even in the middle of a chat.</div></div>';
+    return;
+  }
+  box.innerHTML='';
+  c.messages.forEach((m,i)=>{
+    const d=document.createElement('div');d.className='m '+(m.role==='user'?'u':'a');
+    const who=m.role==='user'?'You':(m.model||'Assistant');
+    let body=m.role==='user'?esc(m.content):md(m.content||'');
+    if(m.error)body+='<div class="err">'+esc(m.error)+'</div>';
+    d.innerHTML='<div class="who">'+esc(who)+'</div><div class="b">'+body+'</div>'+(m.role==='assistant'&&m.content?'<div class="tools"><button data-copy="'+i+'">Copy</button></div>':'');
+    box.appendChild(d);
+  });
+  box.scrollTop=box.scrollHeight;
+}
+function renderHist(){
+  const list=Object.values(chats).sort((a,b)=>(b.updated||0)-(a.updated||0));
+  $('#histList').innerHTML=list.map(c=>'<div class="item'+(c.id===curId?' on':'')+'" data-open="'+c.id+'"><div class="t">'+esc(c.title||'Chat')+'</div><button class="btn d" data-del="'+c.id+'" style="margin:0">Delete</button></div>').join('')||'<div class="hint" style="margin-top:10px">No chats yet.</div>';
+}
+function renderAll(){updateModelBtn();renderMsgs();renderHist();updateTok()}
+
+/* ---------- sending ---------- */
+function memBlock(){
+  if(!memOn||!memories.length)return '';
+  return 'Facts the user asked you to remember (use them when relevant, never mention this list unless asked):\n'+memories.map(m=>'- '+m.text).join('\n');
+}
+function buildMessages(c,upto){
+  const msgs=[];
+  const sys=[sysPrompt.trim(),memBlock()];
+  let start=0;
+  if(ctxMode==='smart'&&c.summary){sys.push('Summary of the earlier part of this conversation:\n'+c.summary);start=c.sumIdx||0}
+  const s2=sys.filter(Boolean).join('\n\n');
+  if(s2)msgs.push({role:'system',content:s2});
+  let list=c.messages.slice(start,upto).filter(m=>m.content&&!m.error);
+  if(ctxMode==='last')list=list.slice(-ctxN);
+  list.filter(m=>!m.local).forEach(m=>msgs.push({role:m.role,content:m.content}));
+  return msgs;
+}
+function estTokens(c){
+  const m=buildMessages(c,c.messages.length);
+  return Math.round(m.reduce((a,x)=>a+x.content.length,0)/4);
+}
+function updateTok(){
+  const c=cur();const el=$('#tok');if(!el)return;
+  const n=estTokens(c);
+  el.textContent='Next message sends about '+n+' tokens of history ('+ctxMode+' mode)';
+}
+async function collect(k,model,msgs){
+  let out='';stopFlag=false;
+  if(k==='puter')await runPuter(msgs,model,t=>{out+=t});
+  else{const prov=providers.find(x=>'p:'+x.id===k);if(!prov)throw new Error('no provider');await runCustom(prov,msgs,model,t=>{out+=t})}
+  return out.trim();
+}
+async function maybeSummarize(c,k,model){
+  if(ctxMode!=='smart')return;
+  const from=c.sumIdx||0;
+  const keep=ctxN;
+  if(c.messages.length-from<=keep+4)return;
+  const cut=c.messages.length-keep;
+  const chunk=c.messages.slice(from,cut).filter(m=>m.content&&!m.error);
+  if(!chunk.length)return;
+  const text=chunk.map(m=>(m.role==='user'?'User: ':'Assistant: ')+m.content.slice(0,2500)).join('\n\n');
+  const prompt=[{role:'system',content:'You compress conversations. Write a compact factual summary (max 250 words) that keeps decisions, facts, names, numbers, files discussed, the user goals and open tasks. No preamble.'},
+    {role:'user',content:(c.summary?'Existing summary:\n'+c.summary+'\n\nNew messages to merge in:\n':'Messages:\n')+text}];
+  try{
+    const r=await collect(k,model,prompt);
+    if(r&&r.length>20){c.summary=r;c.sumIdx=cut;saveLocal();saveCloud(c)}
+  }catch(e){}
+}
+
+async function runPuter(msgs,model,onTok){
+  if(!hasPuter())throw new Error('Puter did not load. Check your internet and reload the page.');
+  if(!puter.auth.isSignedIn()){await puter.auth.signIn()}
+  const resp=await puter.ai.chat(msgs,{model:model,stream:true});
+  if(resp&&typeof resp[Symbol.asyncIterator]==='function'){
+    for await(const part of resp){
+      if(stopFlag)break;
+      const t=typeof part==='string'?part:(part&&part.text);
+      if(t)onTok(t);
+    }
+  }else{
+    let t='';
+    const m=resp&&resp.message;
+    if(m){t=typeof m.content==='string'?m.content:(Array.isArray(m.content)?m.content.map(x=>x.text||'').join(''):'')}
+    if(!t&&resp&&resp.text)t=resp.text;
+    onTok(t||'(empty reply)');
+  }
+}
+async function runCustom(prov,msgs,model,onTok){
+  abortCtl=new AbortController();
+  let r;
+  try{
+    r=await fetch(prov.base.replace(/\/+$/,'')+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+prov.key},body:JSON.stringify({model:model,messages:msgs,stream:true}),signal:abortCtl.signal});
+  }catch(e){
+    if(e.name==='AbortError')return;
+    throw new Error('Could not reach '+prov.name+'. Either the internet dropped or this provider blocks direct browser calls (CORS). Try OpenRouter, Groq or Gemini instead.');
+  }
+  if(!r.ok){const t=await r.text();throw new Error(prov.name+' said '+r.status+': '+t.slice(0,350))}
+  const rd=r.body.getReader();const dec=new TextDecoder();let buf='';
+  while(true){
+    const {done,value}=await rd.read();if(done)break;
+    buf+=dec.decode(value,{stream:true});
+    let i;
+    while((i=buf.indexOf('\n'))>=0){
+      const line=buf.slice(0,i).trim();buf=buf.slice(i+1);
+      if(!line.startsWith('data:'))continue;
+      const d=line.slice(5).trim();if(d==='[DONE]')return;
+      try{const j=JSON.parse(d);const t=j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content;if(t)onTok(t)}catch(_){}
+    }
+  }
+}
+async function send(){
+  if(busy){stopFlag=true;if(abortCtl)abortCtl.abort();return}
+  const inp=$('#in');let text=inp.value.trim();
+  if(!text&&!attach)return;
+  const c=cur();
+  const mm=!attach&&text.match(/^\/?remember\b[:\-,]?\s+([\s\S]+)/i);
+  if(mm){
+    memories.push({id:uid(),text:mm[1].trim().slice(0,500)});saveMem();
+    c.messages.push({role:'user',content:text});
+    c.messages.push({role:'assistant',content:'Saved to memory: '+mm[1].trim()+'\n\nIt will be sent to every model in every chat. Manage it in Settings.',model:'Memory',local:true});
+    if(c.messages.length===2)c.title='Memory note';
+    inp.value='';c.updated=Date.now();saveLocal();renderAll();saveCloud(c);return;
+  }
+  let content=text;
+  if(attach){content=(text?text+'\n\n':'')+'[Attached file: '+attach.name+']\n```\n'+attach.text+'\n```'}
+  c.messages.push({role:'user',content});
+  if(c.messages.length===1)c.title=(text||attach.name).slice(0,48);
+  inp.value='';inp.style.height='auto';attach=null;$('#chip').style.display='none';
+  const [k,model]=parseSel(selModel);
+  const am={role:'assistant',content:'',model:model};
+  c.messages.push(am);
+  c.updated=Date.now();
+  busy=true;stopFlag=false;$('#sendBtn').textContent='Stop';
+  renderAll();
+  const msgs=buildMessages(c,c.messages.length-1);
+  let lastPaint=0;
+  const onTok=t=>{am.content+=t;const n=Date.now();if(n-lastPaint>90){lastPaint=n;renderMsgs()}};
+  try{
+    if(k==='puter')await runPuter(msgs,model,onTok);
+    else{
+      const prov=providers.find(x=>'p:'+x.id===k);
+      if(!prov)throw new Error('That provider was removed. Pick another model.');
+      await runCustom(prov,msgs,model,onTok);
+    }
+  }catch(e){am.error=errText(e)+(k==='puter'?'\n\nIf this says limit, quota, balance or credits, your free Puter allowance is used up for now. Switch to an OpenRouter, Groq or Gemini model and continue the same chat.':'')}
+  if(!am.content&&!am.error)am.error='No reply came back. Try again or pick another model.';
+  busy=false;$('#sendBtn').textContent='Send';
+  c.updated=Date.now();saveLocal();renderAll();saveCloud(c);
+  if(!am.error){await maybeSummarize(c,k,model);updateTok()}
+}
+
+/* ---------- memory ---------- */
+function saveMem(){
+  LS.set('hub.mem',memories);
+  try{if(hasPuter()&&puter.auth.isSignedIn())puter.kv.set('hub.mem',JSON.stringify(memories))}catch(e){}
+}
+function renderMem(){
+  $('#memList').innerHTML=memories.map(m=>'<div class="item"><div style="flex:1;min-width:0;word-break:break-word">'+esc(m.text)+'</div><button class="btn d" data-mdel="'+m.id+'" style="margin:0">Delete</button></div>').join('')||'<div class="hint" style="margin-top:8px">Nothing saved yet.</div>';
+}
+/* ---------- settings ---------- */
+function renderProviders(){
+  $('#prList').innerHTML=providers.map(p=>'<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:8px"><b>'+esc(p.name)+'</b><span class="tag">'+(p.models||[]).length+' models</span><div class="hint">'+esc(p.base)+'</div>'
+    +'<button class="btn" data-fetch="'+p.id+'">Fetch models</button><button class="btn d" data-rm="'+p.id+'">Remove</button>'
+    +'<div style="display:flex;gap:6px;margin-top:6px"><input placeholder="or type a model id" data-mi="'+p.id+'" autocapitalize="off"><button class="btn" data-addm="'+p.id+'" style="margin:0">Add</button></div></div>').join('');
+}
+function updatePStatus(){
+  let s='Puter did not load.';
+  if(hasPuter()){
+    try{s=puter.auth.isSignedIn()?'Signed in. AI usage comes from your free Puter allowance.':'Not signed in yet. Tap the button below, then log in or create a free account.'}catch(e){s='Puter is loading...'}
+  }
+  $('#pStatus').textContent=s;
+}
+async function fetchModels(p){
+  try{
+    const r=await fetch(p.base.replace(/\/+$/,'')+'/models',{headers:{'Authorization':'Bearer '+p.key}});
+    if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,200));
+    const j=await r.json();
+    let ids=(j.data||j.models||[]).map(m=>(typeof m==='string'?m:(m.id||m.name||'')).replace(/^models\//,'')).filter(Boolean);
+    if(p.id.indexOf('openrouter')===0){const free=ids.filter(x=>/:free$/.test(x));ids=free.length?free:ids}
+    p.models=ids.sort();LS.set('hub.providers',providers);renderProviders();buildModelList();
+    alert('Found '+ids.length+' models for '+p.name+(p.id.indexOf('openrouter')===0?' (free ones only).':'.'));
+  }catch(e){alert('Could not fetch the model list: '+errText(e)+'\n\nYou can still type a model id by hand under the provider.')}
+}
+
+/* ---------- events ---------- */
+function open(id){$(id).classList.add('on')}
+function closeAll(){document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('on'))}
+document.addEventListener('click',async ev=>{
+  const t=ev.target;
+  if(t.matches('[data-close]')||t.classList.contains('sheet')){closeAll();return}
+  const opt=t.closest('.opt');
+  if(opt&&opt.dataset.v){selModel=opt.dataset.v;LS.set('hub.model',selModel);updateModelBtn();closeAll();return}
+  const op=t.closest('[data-open]');
+  if(op&&!t.closest('[data-del]')){curId=op.dataset.open;saveLocal();closeAll();renderAll();return}
+  if(t.dataset.del){const id=t.dataset.del;if(confirm('Delete this chat?')){delete chats[id];delCloud(id);if(curId===id)curId=null;saveLocal();cur();renderAll()}return}
+  if(t.dataset.copy){const m=cur().messages[+t.dataset.copy];try{await navigator.clipboard.writeText(m.content);t.textContent='Copied'}catch(e){t.textContent='Copy blocked'}return}
+  if(t.dataset.mdel){memories=memories.filter(x=>x.id!==t.dataset.mdel);saveMem();renderMem();updateTok();return}
+  if(t.dataset.fetch){const p=providers.find(x=>x.id===t.dataset.fetch);if(p)fetchModels(p);return}
+  if(t.dataset.rm){providers=providers.filter(x=>x.id!==t.dataset.rm);LS.set('hub.providers',providers);renderProviders();buildModelList();return}
+  if(t.dataset.addm){
+    const p=providers.find(x=>x.id===t.dataset.addm);const inp=document.querySelector('[data-mi="'+t.dataset.addm+'"]');
+    if(p&&inp&&inp.value.trim()){p.models=[...new Set([...(p.models||[]),inp.value.trim()])];LS.set('hub.providers',providers);inp.value='';renderProviders();buildModelList()}
+    return;
+  }
+});
+$('#hBtn').onclick=()=>{renderHist();open('#shHist')};
+$('#modelBtn').onclick=()=>{$('#mFilter').value='';buildModelList();open('#shModel')};
+$('#mFilter').oninput=buildModelList;
+$('#newBtn').onclick=()=>{if(busy)return;newChat()};
+$('#setBtn').onclick=()=>{updatePStatus();renderProviders();$('#sys').value=sysPrompt;$('#ctxMode').value=ctxMode;$('#ctxN').value=String(ctxN);$('#memOn').checked=memOn;renderMem();open('#shSet')};
+$('#ctxMode').onchange=e=>{ctxMode=e.target.value;LS.set('hub.ctx',ctxMode);updateTok()};
+$('#ctxN').onchange=e=>{ctxN=parseInt(e.target.value,10);LS.set('hub.ctxn',ctxN);updateTok()};
+$('#memOn').onchange=e=>{memOn=e.target.checked;LS.set('hub.memOn',memOn);updateTok()};
+$('#memAdd').onclick=()=>{const v=$('#memNew').value.trim();if(!v)return;memories.push({id:uid(),text:v.slice(0,500)});$('#memNew').value='';saveMem();renderMem();updateTok()};
+$('#sendBtn').onclick=send;
+$('#in').addEventListener('input',e=>{const el=e.target;el.style.height='auto';el.style.height=Math.min(el.scrollHeight,window.innerHeight*0.36)+'px'});
+$('#attBtn').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  if(f.size>400000){alert('That file is large. Keep text files under about 400 KB, or paste the important part.');e.target.value='';return}
+  attach={name:f.name,text:await f.text()};
+  const chip=$('#chip');chip.textContent='Attached: '+f.name+' (will be sent with your next message)';chip.style.display='block';e.target.value='';
+};
+$('#sys').oninput=e=>{sysPrompt=e.target.value;LS.set('hub.sys',sysPrompt)};
+$('#prPreset').onchange=()=>{const v=$('#prPreset').value.split('|');$('#prBase').value=v[2]||''};
+$('#prAdd').onclick=()=>{
+  const v=$('#prPreset').value.split('|');
+  const base=($('#prBase').value.trim()||v[2]||'').trim();
+  const key=$('#prKey').value.trim();
+  if(!base||!key){alert('Fill in the base URL and the API key.');return}
+  const id=v[0]+'-'+uid().slice(-3);
+  providers.push({id,name:v[1],base,key,models:[]});
+  LS.set('hub.providers',providers);$('#prKey').value='';renderProviders();
+  fetchModels(providers[providers.length-1]);
+};
+$('#pSign').onclick=async()=>{
+  try{await puter.auth.signIn();updatePStatus();await loadPuterModels();const n=await syncFromCloud();renderAll()}catch(e){alert('Sign-in did not finish: '+errText(e)+'\n\nIf nothing opened, allow pop-ups for this site in Chrome, then try again.')}
+};
+$('#pRefresh').onclick=async()=>{const ok=await loadPuterModels();alert(ok?'Puter model list updated: '+puterModels.length+' models.':'Could not load the list. Sign in first, then try again.');buildModelList()};
+$('#pSync').onclick=async()=>{const n=await syncFromCloud();renderAll();alert(n+' chat(s) synced from your Puter account.')};
+$('#exp').onclick=()=>{
+  const blob=new Blob([JSON.stringify(chats,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ai-hub-chats.json';document.body.appendChild(a);a.click();a.remove();
+};
+$('#wipe').onclick=()=>{if(confirm('Delete all chats stored on this device? Copies in your Puter account stay.')){chats={};curId=null;saveLocal();cur();renderAll()}};
+$('#in').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send()}});
+
+/* ---------- start ---------- */
+$('#ver').textContent='My AI Hub v2 (memory, smart history). Puter handles sign-in and model access; your keys never leave this browser.';
+cur();renderAll();
+setTimeout(async()=>{
+  if(hasPuter()){
+    try{
+      if(puter.auth.isSignedIn()){await loadPuterModels();await syncFromCloud();renderAll()}
+    }catch(e){}
+  }
+},600);
+if('serviceWorker' in navigator){/* no offline cache on purpose: always loads the newest version */}
+})();
+</script>
+</body>
+</html>
